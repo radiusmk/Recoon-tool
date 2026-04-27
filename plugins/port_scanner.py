@@ -21,6 +21,9 @@ class PortScannerPlugin(BasePlugin):
 
         # Determine arguments
         arguments = "-sV -O" # Service version and OS detection
+        if kwargs.get('skip_ping'):
+            arguments += " -Pn"
+
         ports = None
 
         if scan_type == 'specific' and specific_ports:
@@ -28,7 +31,7 @@ class PortScannerPlugin(BasePlugin):
         elif scan_type == 'common':
             ports = "21,22,23,25,53,80,110,143,443,445,3389,8080"
         elif scan_type == 'extended':
-             arguments = "-sV -O -p- -T4" # All ports, faster timing
+             arguments += " -p- -T4" # All ports, faster timing
 
         try:
             # Note: OS detection requires root/admin privileges

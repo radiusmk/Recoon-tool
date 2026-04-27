@@ -2,8 +2,8 @@ import argparse
 from rich.console import Console
 from rich.table import Table
 from rich.panel import Panel
-from prompt_toolkit import prompt
 from prompt_toolkit.shortcuts import radiolist_dialog, input_dialog
+from rich.prompt import Confirm
 from plugin_manager import PluginManager
 
 console = Console()
@@ -119,6 +119,14 @@ def run_tui():
                 
             status.update(f"[bold green]Running {name}...[/bold green]")
             result = plugin.run(target, **scan_kwargs)
+
+            if not result.get('success') and 'blocking ping probes' in result.get('error', ''):
+                retry = Confirm.ask(f"\n[bold yellow]The host {target} is blocking ping probes. Do you want to retry the scan ignoring ping (-Pn)?[/bold yellow]")
+                if retry:
+                    scan_kwargs['skip_ping'] = True
+                    status.update(f"[bold green]Retrying {name} without ping (-Pn)...[/bold green]")
+                    result = plugin.run(target, **scan_kwargs)
+
             display_results(name, result)
 
 
@@ -172,6 +180,13 @@ def main():
             with console.status(f"[bold green]Waiting for {name} to finish...[/bold green]"):
                 result = plugin.run(target, **scan_kwargs)
                 
+            if not result.get('success') and 'blocking ping probes' in result.get('error', ''):
+                retry = Confirm.ask(f"\n[bold yellow]The host {target} is blocking ping probes. Do you want to retry the scan ignoring ping (-Pn)?[/bold yellow]")
+                if retry:
+                    scan_kwargs['skip_ping'] = True
+                    with console.status(f"[bold green]Retrying {name} without ping (-Pn)...[/bold green]"):
+                        result = plugin.run(target, **scan_kwargs)
+                        
             display_results(name, result)
 
 if __name__ == "__main__":
